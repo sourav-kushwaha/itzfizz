@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ItzFizz — Scroll-Driven Hero</title>
+  <meta name="description"
+    content="ItzFizz — A premium brand experience with scroll-driven animations and smooth motion design." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #111118;
+      --accent-green: #39ff8c;
+      --accent-cyan: #00e5ff;
+      --accent-yellow: #d4f54f;
+      --accent-blue: #5b9cf6;
+      --accent-orange: #ff6b35;
+      --text-primary: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.55);
+      --road-color: #14141e;
+      --trail-color: #39ff8c;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* ─── Noise Texture Overlay ─────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.3;
+    }
+
+    /* ─── Navbar ──────────────────────────────────── */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 1.2rem 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(10, 10, 15, 0.75);
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+
+    .nav-logo {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: color 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-green);
+    }
+
+    .nav-cta {
+      padding: 0.55rem 1.5rem;
+      border: 1px solid var(--accent-green);
+      border-radius: 50px;
+      color: var(--accent-green) !important;
+      font-weight: 600;
+      transition: background 0.3s, color 0.3s !important;
+    }
+
+    .nav-cta:hover {
+      background: var(--accent-green) !important;
+      color: #0a0a0f !important;
+      -webkit-text-fill-color: unset !important;
+    }
+
+    /* ─── Hero Section ────────────────────────────── */
+    .section {
+      height: 300vh;
+      position: relative;
+    }
+
+    .track {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse 80% 60% at 50% 30%, #0d1f17 0%, var(--bg-primary) 70%);
+    }
+
+    /* Ambient grid lines */
+    .track::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(57, 255, 140, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(57, 255, 140, 0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Star particles ──────────────────────────── */
+    .particles {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--accent-green);
+      opacity: 0;
+      animation: twinkle var(--dur, 3s) var(--delay, 0s) infinite;
+    }
+
+    @keyframes twinkle {
+
+      0%,
+      100% {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+
+      50% {
+        opacity: var(--max-op, 0.6);
+        transform: scale(1);
+      }
+    }
+
+    /* ─── Headline ────────────────────────────────── */
+    .headline-wrap {
+      position: absolute;
+      top: 12%;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      padding-left: 4%;
+      pointer-events: none;
+    }
+
+    .headline {
+      font-size: clamp(1.8rem, 4.2vw, 5rem);
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      display: flex;
+      gap: 0;
+      user-select: none;
+      /* constrain width so it never bleeds into the right stat area */
+      max-width: 55vw;
+      flex-wrap: nowrap;
+    }
+
+    .headline-letter {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(40px) rotate(8deg);
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.18);
+      transition: -webkit-text-stroke 0.3s;
+    }
+
+    .headline-letter.revealed {
+      -webkit-text-stroke: 0px transparent;
+      color: var(--text-primary);
+    }
+
+    /* ─── Sub-headline ───────────────────────────── */
+    .sub-headline {
+      position: absolute;
+      top: calc(12% + clamp(1.8rem, 4.2vw, 5rem) + 1.2rem);
+      left: 4%;
+      right: auto;
+      text-align: left;
+      z-index: 10;
+      font-size: clamp(0.65rem, 1vw, 0.9rem);
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    /* ─── Road Strip ──────────────────────────────── */
+    .road-container {
+      position: absolute;
+      bottom: 18%;
+      left: 0;
+      width: 100%;
+      z-index: 5;
+    }
+
+    .road {
+      width: 100vw;
+      height: 160px;
+      background: var(--road-color);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 -30px 80px rgba(0, 0, 0, 0.8), 0 30px 80px rgba(0, 0, 0, 0.8);
+    }
+
+    /* road lane markings */
+    .road::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: -100%;
+      width: 300%;
+      height: 3px;
+      background: repeating-linear-gradient(90deg,
+          rgba(255, 255, 255, 0.12) 0px,
+          rgba(255, 255, 255, 0.12) 40px,
+          transparent 40px,
+          transparent 80px);
+      transform: translateY(-50%);
+      animation: roadMove 1.2s linear infinite;
+    }
+
+    @keyframes roadMove {
+      0% {
+        transform: translateY(-50%) translateX(0);
+      }
+
+      100% {
+        transform: translateY(-50%) translateX(80px);
+      }
+    }
+
+    /* ─── Car ─────────────────────────────────────── */
+    .car {
+      height: 160px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 10;
+      /* rotate so car faces right (horizontal orientation) */
+      transform: translateX(-200px) rotate(-90deg);
+      transform-origin: center center;
+      filter: drop-shadow(0 0 20px rgba(57, 255, 140, 0.4)) drop-shadow(0 20px 40px rgba(0, 0, 0, 0.9));
+      transition: filter 0.1s;
+    }
+
+    .car-glow {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 160px;
+      height: 30px;
+      background: radial-gradient(ellipse, rgba(57, 255, 140, 0.6) 0%, transparent 70%);
+      z-index: 9;
+      transform: translateX(-160px);
+      filter: blur(8px);
+    }
+
+    /* ─── Trail ───────────────────────────────────── */
+    .trail {
+      height: 160px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 3;
+      width: 0;
+      background: linear-gradient(90deg, rgba(57, 255, 140, 0.08) 0%, rgba(57, 255, 140, 0.25) 100%);
+      overflow: hidden;
+    }
+
+    .trail::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 0;
+      height: 100%;
+      width: 60px;
+      background: linear-gradient(90deg, transparent, rgba(57, 255, 140, 0.5));
+    }
+
+    /* ─── Road glow edges ─────────────────────────── */
+    .road-glow-top {
+      position: absolute;
+      top: -2px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--trail-color), transparent);
+      opacity: 0;
+      z-index: 6;
+      transition: opacity 0.3s;
+    }
+
+    .road-glow-bottom {
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--trail-color), transparent);
+      opacity: 0;
+      z-index: 6;
+      transition: opacity 0.3s;
+    }
+
+    /* ─── Stat Cards ──────────────────────────────── */
+    .stat-card {
+      position: absolute;
+      z-index: 20;
+      opacity: 0;
+      transform: translateY(20px) scale(0.95);
+      border-radius: 16px;
+      padding: 1.6rem 2rem;
+      min-width: 200px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.05);
+      transition: box-shadow 0.3s;
+    }
+
+    .stat-card:hover {
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    /* Stats clustered on the RIGHT side — well clear of the left-aligned headline */
+    #stat1 {
+      background: linear-gradient(135deg, rgba(212, 245, 79, 0.15) 0%, rgba(212, 245, 79, 0.06) 100%);
+      border-color: rgba(212, 245, 79, 0.2);
+      top: 10%;
+      right: 14%;
+    }
+
+    #stat2 {
+      background: linear-gradient(135deg, rgba(91, 156, 246, 0.15) 0%, rgba(91, 156, 246, 0.06) 100%);
+      border-color: rgba(91, 156, 246, 0.2);
+      top: 10%;
+      right: 1%;
+    }
+
+    #stat3 {
+      background: linear-gradient(135deg, rgba(57, 255, 140, 0.15) 0%, rgba(57, 255, 140, 0.06) 100%);
+      border-color: rgba(57, 255, 140, 0.2);
+      bottom: 26%;
+      right: 14%;
+    }
+
+    #stat4 {
+      background: linear-gradient(135deg, rgba(255, 107, 53, 0.15) 0%, rgba(255, 107, 53, 0.06) 100%);
+      border-color: rgba(255, 107, 53, 0.2);
+      bottom: 26%;
+      right: 1%;
+    }
+
+    .stat-number {
+      font-size: clamp(2.5rem, 4vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+
+    #stat1 .stat-number {
+      color: var(--accent-yellow);
+    }
+
+    #stat2 .stat-number {
+      color: var(--accent-blue);
+    }
+
+    #stat3 .stat-number {
+      color: var(--accent-green);
+    }
+
+    #stat4 .stat-number {
+      color: var(--accent-orange);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.65);
+      letter-spacing: 0.03em;
+      line-height: 1.4;
+      max-width: 160px;
+    }
+
+    .stat-icon {
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+      opacity: 0.7;
+    }
+
+    /* ─── Scroll Indicator ────────────────────────── */
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      opacity: 0;
+    }
+
+    .scroll-hint-text {
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .scroll-wheel {
+      width: 24px;
+      height: 38px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .scroll-dot {
+      width: 4px;
+      height: 8px;
+      background: var(--accent-green);
+      border-radius: 2px;
+      animation: scrollDot 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes scrollDot {
+      0% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      80% {
+        transform: translateY(12px);
+        opacity: 0;
+      }
+
+      100% {
+        transform: translateY(0);
+        opacity: 0;
+      }
+    }
+
+    /* ─── Speed Lines ─────────────────────────────── */
+    .speed-lines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+    }
+
+    .speed-line {
+      position: absolute;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(57, 255, 140, 0.4), transparent);
+      transform-origin: left center;
+    }
+
+    /* ─── After / Section below ───────────────────── */
+    .below-section {
+      min-height: 60vh;
+      background: linear-gradient(180deg, var(--bg-primary) 0%, #060609 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1.5rem;
+      padding: 6rem 2rem;
+      text-align: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .below-section h2 {
+      font-size: clamp(1.5rem, 3vw, 2.5rem);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .below-section p {
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 520px;
+      line-height: 1.7;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      padding: 0.85rem 2.5rem;
+      background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
+      color: #0a0a0f;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      text-decoration: none;
+      border-radius: 50px;
+      transition: transform 0.3s, box-shadow 0.3s;
+      box-shadow: 0 8px 30px rgba(57, 255, 140, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 16px 40px rgba(57, 255, 140, 0.5);
+    }
+
+    /* ─── Responsive ──────────────────────────────── */
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 1rem 1.5rem;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .stat-card {
+        min-width: 140px;
+        padding: 1rem 1.2rem;
+      }
+
+      #stat1 {
+        right: 5%;
+        top: 5%;
+      }
+
+      #stat2 {
+        bottom: 5%;
+        right: 5%;
+      }
+
+      #stat3 {
+        display: none;
+      }
+
+      #stat4 {
+        display: none;
+      }
+
+      .headline {
+        letter-spacing: 0.15em;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── Navbar ───────────────────────────── -->
+  <nav class="navbar" id="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-logo">ITZFIZZ</div>
+    <ul class="nav-links">
+      <li><a href="#" id="nav-home">Home</a></li>
+      <li><a href="#" id="nav-about">About</a></li>
+      <li><a href="#" id="nav-work">Work</a></li>
+      <li><a href="#" id="nav-contact" class="nav-cta">Contact</a></li>
+    </ul>
+  </nav>
+
+  <!-- ── Hero Section ─────────────────────── -->
+  <div class="section" id="hero-section">
+    <div class="track" id="track">
+
+      <!-- Particles -->
+      <div class="particles" id="particles" aria-hidden="true"></div>
+
+      <!-- Headline -->
+      <div class="headline-wrap" aria-label="Welcome ItzFizz">
+        <h1 class="headline" id="headline" aria-label="Welcome ItzFizz">
+          <span class="headline-letter">W</span>
+          <span class="headline-letter">E</span>
+          <span class="headline-letter">L</span>
+          <span class="headline-letter">C</span>
+          <span class="headline-letter">O</span>
+          <span class="headline-letter">M</span>
+          <span class="headline-letter">E</span>
+          <span class="headline-letter" style="opacity:0;pointer-events:none">&nbsp;</span>
+          <span class="headline-letter">I</span>
+          <span class="headline-letter">T</span>
+          <span class="headline-letter">Z</span>
+          <span class="headline-letter">F</span>
+          <span class="headline-letter">I</span>
+          <span class="headline-letter">Z</span>
+          <span class="headline-letter">Z</span>
+        </h1>
+      </div>
+
+      <!-- Sub-headline -->
+      <p class="sub-headline" id="sub-headline" aria-label="Premium digital experience">
+        Premium Digital Experience
+      </p>
+
+      <!-- Road -->
+      <div class="road-container" id="road-container">
+        <div class="road" id="road">
+          <div class="road-glow-top" id="road-glow-top"></div>
+          <div class="road-glow-bottom" id="road-glow-bottom"></div>
+          <img src="car.png" alt="ItzFizz premium car" class="car" id="car" />
+          <div class="car-glow" id="car-glow"></div>
+          <div class="trail" id="trail"></div>
+          <div class="speed-lines" id="speed-lines" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-card" id="stat1" role="figure" aria-label="58% increase in pick-up point use">
+        <div class="stat-icon">📈</div>
+        <div class="stat-number">58%</div>
+        <div class="stat-label">Increase in pick-up point use</div>
+      </div>
+
+      <div class="stat-card" id="stat2" role="figure" aria-label="23% decrease in customer phone calls">
+        <div class="stat-icon">📞</div>
+        <div class="stat-number">23%</div>
+        <div class="stat-label">Decrease in customer phone calls</div>
+      </div>
+
+      <div class="stat-card" id="stat3" role="figure" aria-label="27% growth in user engagement">
+        <div class="stat-icon">🚀</div>
+        <div class="stat-number">27%</div>
+        <div class="stat-label">Growth in user engagement</div>
+      </div>
+
+      <div class="stat-card" id="stat4" role="figure" aria-label="40% reduction in response time">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-number">40%</div>
+        <div class="stat-label">Reduction in response time</div>
+      </div>
+
+      <!-- Scroll hint -->
+      <div class="scroll-hint" id="scroll-hint" aria-label="Scroll to continue">
+        <span class="scroll-hint-text">Scroll</span>
+        <div class="scroll-wheel">
+          <div class="scroll-dot"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Below Section ─────────────────────── -->
+  <section class="below-section" id="below-section">
+    <h2>Ready to Fizz Things Up?</h2>
+    <p>ItzFizz delivers premium digital experiences that move as fast as your ambitions. Let's build something
+      extraordinary together.</p>
+    <a href="#" class="btn-primary" id="cta-button">Get Started →</a>
+  </section>
+
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    /* ── Helpers ─────────────────────────── */
+    const qs = (sel) => document.querySelector(sel);
+    const qsa = (sel) => [...document.querySelectorAll(sel)];
+
+    /* ── Particles ───────────────────────── */
+    (function spawnParticles() {
+      const container = qs('#particles');
+      const count = 55;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.classList.add('particle');
+        const size = Math.random() * 2.5 + 0.5;
+        const colors = ['#39ff8c', '#00e5ff', '#d4f54f', '#5b9cf6'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        Object.assign(p.style, {
+          width: size + 'px',
+          height: size + 'px',
+          left: Math.random() * 100 + '%',
+          top: Math.random() * 60 + '%',
+          background: color,
+          '--dur': (Math.random() * 4 + 2) + 's',
+          '--delay': (Math.random() * 5) + 's',
+          '--max-op': Math.random() * 0.5 + 0.15,
+        });
+        container.appendChild(p);
+      }
+    })();
+
+    /* ── Speed Lines ─────────────────────── */
+    (function spawnSpeedLines() {
+      const container = qs('#speed-lines');
+      for (let i = 0; i < 8; i++) {
+        const line = document.createElement('div');
+        line.classList.add('speed-line');
+        Object.assign(line.style, {
+          top: (15 + i * 10) + '%',
+          left: '0',
+          width: (Math.random() * 30 + 10) + '%',
+          opacity: Math.random() * 0.6 + 0.2,
+        });
+        container.appendChild(line);
+      }
+    })();
+
+    /* ── Dimensions ──────────────────────── */
+    const roadWidth = window.innerWidth;
+    const carWidth = 160;
+    const carStartX = -200;           // matches CSS rotate(-90deg) offset
+    const endX = roadWidth + 40;      // drive fully off the right edge
+
+    /* ── Intro Animations (load) ─────────── */
+    const tl = gsap.timeline({ delay: 0.2 });
+
+    // Navbar
+    tl.to('#navbar', {
+      opacity: 1,
+      y: 0,
+      duration: 0.8,
+      ease: 'power3.out',
+    });
+
+
+    // Letters staggered
+    tl.to('.headline-letter', {
+      opacity: 1,
+      y: 0,
+      rotate: 0,
+      duration: 0.7,
+      ease: 'back.out(1.4)',
+      stagger: {
+        each: 0.055,
+        from: 'start',
+      },
+      onComplete: function () {
+        // Add revealed class for stroke -> fill
+        qsa('.headline-letter').forEach((el) => el.classList.add('revealed'));
+      },
+    }, '-=0.3');
+
+    // Sub-headline
+    tl.to('#sub-headline', {
+      opacity: 1,
+      y: 0,
+      duration: 0.7,
+      ease: 'power3.out',
+    }, '-=0.4');
+
+    // Scroll hint
+    tl.to('#scroll-hint', {
+      opacity: 1,
+      duration: 0.6,
+      ease: 'power2.out',
+    }, '-=0.2');
+
+    /* ── Scroll Animation: Car movement ──── */
+    const car = qs('#car');
+    const carGlow = qs('#car-glow');
+    const trail = qs('#trail');
+    const letters = qsa('.headline-letter');
+    const speedLines = qs('#speed-lines');
+    const roadGlowTop = qs('#road-glow-top');
+    const roadGlowBottom = qs('#road-glow-bottom');
+
+    // Letter positions cached
+    const headline = qs('#headline');
+    const headlineRect = headline.getBoundingClientRect();
+    const letterData = letters
+      .filter(l => l.textContent.trim() !== '')
+      .map(l => ({
+        el: l,
+        // center of letter relative to viewport left
+        cx: l.getBoundingClientRect().left + l.getBoundingClientRect().width / 2,
+      }));
+
+    // Reset letter states (car-reveal will handle them)
+    letters.forEach(l => {
+      if (l.textContent.trim() !== '') {
+        l.classList.remove('revealed');
+        l.style.setProperty('-webkit-text-stroke', '1.5px rgba(255,255,255,0.15)');
+        l.style.color = 'transparent';
+        l.style.opacity = '0';
+      }
+    });
+
+    // Wait for intro anim to finish, then hand over to scroll
+    tl.call(() => {
+      // re-apply outline style; letters now controlled by scroll
+      letters.forEach((l, i) => {
+        if (l.textContent.trim() !== '') {
+          l.classList.remove('revealed');
+          l.style.color = 'transparent';
+          l.style.setProperty('-webkit-text-stroke', '1.5px rgba(255,255,255,0.15)');
+          l.style.opacity = '1'; // visible outline state
+        }
+      });
+    });
+
+    let prevCarX = carStartX;
+
+    gsap.to(car, {
+      scrollTrigger: {
+        trigger: '#hero-section',
+        start: 'top top',
+        end: 'bottom top',
+        scrub: 1.2,
+        pin: '#track',
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate(self) {
+          const progress = self.progress;
+          const carX = carStartX + (endX - carStartX) * progress;
+
+          // Move car (keep −90deg rotation so it stays horizontal)
+          gsap.set(car, { x: carX, rotation: -90 });
+          gsap.set(carGlow, { x: carX });
+
+          // Trail width = leading edge of car
+          const trailWidth = Math.max(0, carX + carWidth);
+          gsap.set(trail, { width: trailWidth });
+
+          // Speed lines activate when moving fast enough
+          const speed = Math.abs(carX - prevCarX);
+          gsap.set(speedLines, { opacity: Math.min(speed / 3, 1) * 0.7 });
+
+          // Road edge glow
+          const glowOpacity = progress > 0.05 ? Math.min(progress * 2, 0.8) : 0;
+          gsap.set([roadGlowTop, roadGlowBottom], { opacity: glowOpacity });
+
+          // Letter reveal: revealed if car's front edge (carX + carWidth) passed letter center
+          const carFront = carX + carWidth;
+          letterData.forEach(({ el, cx }) => {
+            if (carFront >= cx) {
+              el.style.color = '#ffffff';
+              el.style.setProperty('-webkit-text-stroke', '0px transparent');
+            } else {
+              el.style.color = 'transparent';
+              el.style.setProperty('-webkit-text-stroke', '1.5px rgba(255,255,255,0.15)');
+            }
+          });
+
+          prevCarX = carX;
+        },
+      },
+      x: endX,
+      ease: 'none',
+    });
+
+    /* ── Scroll Animation: Stats fade in ─── */
+    const statTiming = [
+      { id: '#stat1', start: 'top+=30% top', end: 'top+=45% top' },
+      { id: '#stat2', start: 'top+=45% top', end: 'top+=60% top' },
+      { id: '#stat3', start: 'top+=58% top', end: 'top+=70% top' },
+      { id: '#stat4', start: 'top+=70% top', end: 'top+=82% top' },
+    ];
+
+    statTiming.forEach(({ id, start, end }) => {
+      gsap.to(id, {
+        scrollTrigger: {
+          trigger: '#hero-section',
+          start,
+          end,
+          scrub: 1,
+        },
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        ease: 'power2.out',
+      });
+    });
+
+    /* ── Scroll hint hides on scroll start ─ */
+    ScrollTrigger.create({
+      trigger: '#hero-section',
+      start: 'top+=50 top',
+      onEnter: () => gsap.to('#scroll-hint', { opacity: 0, duration: 0.4 }),
+      onLeaveBack: () => gsap.to('#scroll-hint', { opacity: 1, duration: 0.4 }),
+    });
+
+    /* ── Refresh on resize ───────────────── */
+    window.addEventListener('resize', () => {
+      ScrollTrigger.refresh();
+    });
+
+  </script>
+</body>
+
+</html>
